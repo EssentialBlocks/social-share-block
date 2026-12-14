@@ -128,7 +128,7 @@ class Social_Share_Helper
             wp_enqueue_style(
                 'social-share-block-controls-css',
                 SOCIAL_SHARE_BLOCKS_ADMIN_URL . 'dist/modules.css',
-                array('essential-blocks-iconpicker-css','fontawesome-frontend-css'),
+                array('essential-blocks-iconpicker-css', social_share_block_fontawesome_handle()),
                 $controls_version,
                 'all'
             );

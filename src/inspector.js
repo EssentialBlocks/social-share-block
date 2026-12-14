@@ -82,10 +82,10 @@ function Inspector({ attributes, setAttributes }) {
     } = attributes;
     //
     useEffect(() => {
-        const newSclDtails = socialDetails.map((item) => ({
-            ...item,
-            isExpanded: false,
-        }));
+        // Same rule as Edit: only items saved as expanded are rewritten.
+        const newSclDtails = socialDetails.map((item) =>
+            item && item.isExpanded ? { ...item, isExpanded: false } : item
+        );
         // Spread copies are never `===` the stored items, so an unconditional write
         // marks the post dirty just for selecting the block.
         if (!isEqual(newSclDtails, socialDetails)) {

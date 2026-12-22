@@ -106,7 +106,7 @@ Yes, it will work with any standard WordPress theme.
 
 == Changelog ==
 
-= 2.1.4 - 17/12/2026 =
+= 2.1.4 - 22/12/2026 =
 * Fixed: Dashicon social items not showing
 * Fixed: Unsaved changes issue when adding items
 * Fixed: X icon missing when other plugins load Font Awesome

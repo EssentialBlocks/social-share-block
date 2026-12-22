@@ -52,10 +52,12 @@ function Edit(props) {
 
 	//
 	useEffect(() => {
-		const newProfiles = socialDetails.map((profile) => ({
-			...profile,
-			isExpanded: false,
-		}));
+		// Collapse only items saved as expanded. Items without the key (every item added
+		// through "+") are already collapsed; adding `isExpanded: false` to them would
+		// change the array on every load and mark a saved post dirty.
+		const newProfiles = socialDetails.map((profile) =>
+			profile && profile.isExpanded ? { ...profile, isExpanded: false } : profile
+		);
 
 		// Only write on a real change: an equal but new array still marks the post dirty.
 		if (!isSameData(newProfiles, socialDetails)) {

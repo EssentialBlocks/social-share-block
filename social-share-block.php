@@ -3,7 +3,7 @@
     /**
      * Plugin Name:     Social Share Block
      * Description:     Share your posts & pages instantly on popular social platforms in one click from your website.
-     * Version:         2.1.3
+     * Version:         2.1.4
      * Author:          WPDeveloper
      * Author URI:         https://wpdeveloper.net
      * License:         GPL-3.0-or-later
@@ -58,10 +58,36 @@
         echo '</p></div>';
     }
 
+    /**
+     * The Font Awesome handle this block loads its icons from.
+     *
+     * `fontawesome-frontend-css` when this plugin's own FA6 build owns that shared handle,
+     * otherwise this plugin's private `social-share-block-fontawesome` (same file). Decided
+     * once, after create_block_social_share_block_init() has offered its registration, so
+     * the block style, the editor controls style and the render callback always agree.
+     *
+     * @return string Style handle.
+     */
+    function social_share_block_fontawesome_handle() {
+        static $handle = null;
+
+        if ( null === $handle ) {
+            $shared = wp_styles()->query( 'fontawesome-frontend-css', 'registered' );
+            if ( ! $shared ) {
+                // Not offered yet; don't cache a decision taken too early.
+                return 'social-share-block-fontawesome';
+            }
+            $own_src = plugins_url( 'assets/css/fontawesome/css/all.min.css', __FILE__ );
+            $handle  = ( $shared->src === $own_src ) ? 'fontawesome-frontend-css' : 'social-share-block-fontawesome';
+        }
+
+        return $handle;
+    }
+
     function create_block_social_share_block_init() {
 
         if ( ! defined( 'SOCIAL_SHARE_BLOCKS_VERSION' ) ) {
-            define( 'SOCIAL_SHARE_BLOCKS_VERSION', "2.1.3" );
+            define( 'SOCIAL_SHARE_BLOCKS_VERSION', "2.1.4" );
         }
         if ( ! defined( 'SOCIAL_SHARE_BLOCKS_ADMIN_URL' ) ) {
             define( 'SOCIAL_SHARE_BLOCKS_ADMIN_URL', plugin_dir_url( __FILE__ ) );
@@ -143,22 +169,49 @@
         wp_register_style(
             'eb-social-share-block-editor-style',
             plugins_url( $editor_css, __FILE__ ),
-            [ 'fontpicker-default-theme', 'fontpicker-matetial-theme', 'essential-blocks-hover-css' ],
+            // `dashicons` is listed so it is printed into the iframed editor canvas, which does
+            // not inherit the admin page's stylesheets. Without it a Dashicon picked for an item
+            // renders as an empty button in the editor.
+            [ 'fontpicker-default-theme', 'fontpicker-matetial-theme', 'essential-blocks-hover-css', 'dashicons' ],
             file_exists( $editor_css_path ) ? filemtime( $editor_css_path ) : SOCIAL_SHARE_BLOCKS_VERSION
         );
 
-        $fontawesome_css = 'assets/css/fontawesome/css/all.min.css';
+        /**
+         * Font Awesome 6, and never at the mercy of a shared handle.
+         *
+         * The default icon is `fab fa-x-twitter`, an FA6-only glyph. `fontawesome-frontend-css`
+         * is a handle shared with the other Essential Blocks standalone plugins, and
+         * `WP_Dependencies::add()` keeps the first registration and silently drops the rest.
+         * When a sibling registered its Font Awesome 5 build there first, this block got FA5:
+         * `.fa-x-twitter:before` was never defined and the X icon rendered as empty space.
+         *
+         * The 6.5.1 registration under the shared handle is still offered, so a sibling with no
+         * Font Awesome of its own inherits FA6. But this block only uses the shared handle
+         * when it is this file; otherwise it registers its own handle, so FA6 is on the page
+         * no matter who won. Same approach as price-table-block.
+         */
+        $fontawesome_css = plugins_url( 'assets/css/fontawesome/css/all.min.css', __FILE__ );
         wp_register_style(
             'fontawesome-frontend-css',
-            plugins_url( $fontawesome_css, __FILE__ ),
-            []
+            $fontawesome_css,
+            [],
+            SOCIAL_SHARE_BLOCKS_VERSION
         );
+
+        if ( 'fontawesome-frontend-css' !== social_share_block_fontawesome_handle() ) {
+            wp_register_style(
+                social_share_block_fontawesome_handle(),
+                $fontawesome_css,
+                [],
+                SOCIAL_SHARE_BLOCKS_VERSION
+            );
+        }
 
         $style_css = SOCIAL_SHARE_BLOCKS_ADMIN_URL . 'dist/style.css';
         wp_register_style(
             'create-block-social-share-block',
             $style_css,
-            [ 'fontawesome-frontend-css', 'essential-blocks-animation', 'essential-blocks-hover-css' ],
+            [ social_share_block_fontawesome_handle(), 'essential-blocks-animation', 'essential-blocks-hover-css' ],
             file_exists( $editor_css_path ) ? filemtime( $editor_css_path ) : SOCIAL_SHARE_BLOCKS_VERSION
         );
 
@@ -227,7 +280,7 @@
     function eb_social_share_render_callback( $attributes = [], $content = '' ) {
         ob_start();
         if ( ! is_admin() ) {
-            wp_enqueue_style( 'fontawesome-frontend-css' );
+            wp_enqueue_style( social_share_block_fontawesome_handle() );
             wp_enqueue_script( 'social-share-block-frontend-js' );
             wp_enqueue_script( 'essential-blocks-eb-animation' );
         }
@@ -282,8 +335,23 @@
                                 $profile     = is_array( $profile ) ? $profile : [];
                                 $profileIcon = isset( $profile['icon'] ) && is_scalar( $profile['icon'] ) ? (string) $profile['icon'] : '';
                                 $matches     = [];
-                                preg_match( '/fa-([\w\-]+)/', $profileIcon, $matches );
+                                preg_match( '/(?:fa|dashicons)-([\w\-]+)/', $profileIcon, $matches );
                                 $iconClass = is_array( $matches ) && ! empty( $matches[1] ) ? $matches[1] . '-original' : '';
+
+                                /**
+                                 * The icon picker stores a Dashicon as just `dashicons-<name>`, but the
+                                 * glyph only renders with the `dashicons` base class (it sets the font)
+                                 * and the `dashicons` stylesheet, which WordPress loads on the frontend
+                                 * only for logged-in users. Add both, so the icon shows for every visitor.
+                                 */
+                                if ( false !== strpos( $profileIcon, 'dashicons-' ) ) {
+                                    if ( ! preg_match( '/(^|\s)dashicons(\s|$)/', $profileIcon ) ) {
+                                        $profileIcon = 'dashicons ' . $profileIcon;
+                                    }
+                                    if ( ! is_admin() ) {
+                                        wp_enqueue_style( 'dashicons' );
+                                    }
+                                }
 
                                 /**
                                  * An override link entered on the item wins; otherwise fall back to

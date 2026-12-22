@@ -69,29 +69,49 @@ class Social_Share_Helper
             $eb_settings = is_array($eb_settings) ? $eb_settings : [];
 
             /**
-             * The bundled controls package reads these keys off `EssentialBlocksLocalize`.
-             * Every one of them must be present or the editor silently degrades:
+             * `SocialShareBlockLocalize`, not `EssentialBlocksLocalize`.
+             *
+             * `wp_localize_script()` emits a plain global `var`. Every Essential Blocks
+             * plugin emitted the same name, so whichever printed last replaced everyone
+             * else's object -- Essential Blocks core's included, which then lost its nonce
+             * and most of its keys. The build maps the controls bundle's free
+             * `EssentialBlocksLocalize` / `eb_conditional_localize` references onto these
+             * names (config/localize.js), so dist/modules.js reads only this object.
+             *
+             * Every key the bundle reads without a guard must be present or the editor
+             * silently degrades:
              *  - fontAwesome           : icon-picker disables Font Awesome (and blanks existing
              *                            `fab fa-*` values) unless this equals the string "true".
              *  - responsiveBreakpoints : StyleComponent builds `@media (max-width: {n}px)` from
              *                            this; a missing value emits `undefinedpx` and kills every
              *                            tablet/mobile rule in the editor preview.
              *  - googleFont            : toggles the typography font picker.
+             *  - all_blocks(_default)  : destructured / indexed without a guard.
              */
-            wp_localize_script('eb-social-share-blocks-controls-util', 'EssentialBlocksLocalize', array(
+            wp_localize_script('eb-social-share-blocks-controls-util', 'SocialShareBlockLocalize', array(
                 'eb_wp_version' => (float) get_bloginfo('version'),
+                // Lossless version for new code: (float) '6.10' is 6.1.
+                'eb_wp_version_string' => get_bloginfo('version'),
+                // supportPanel builds image paths off this; an own-plugin URL beats `undefined`.
+                'eb_plugins_url' => SOCIAL_SHARE_BLOCKS_ADMIN_URL,
                 'rest_rootURL' => get_rest_url(),
+                // helpers/apiFetch.js fetches this. No admin_nonce: this plugin answers no
+                // Essential Blocks AJAX action, so such a call should fail closed.
+                'ajax_url' => admin_url('admin-ajax.php'),
                 'fontAwesome' => !empty($eb_settings['fontAwesome']) ? $eb_settings['fontAwesome'] : 'true',
                 'googleFont' => !empty($eb_settings['googleFont']) ? $eb_settings['googleFont'] : 'true',
+                'is_pro_active' => 'false',
                 'responsiveBreakpoints' => self::get_responsive_breakpoints(),
+                'all_blocks' => (object) array(),
+                'all_blocks_default' => (object) array(),
             ));
 
             if ($hook == 'post-new.php' || $hook == 'post.php') {
-                wp_localize_script('eb-social-share-blocks-controls-util', 'eb_conditional_localize', array(
+                wp_localize_script('eb-social-share-blocks-controls-util', 'SocialShareBlockConditionalLocalize', array(
                     'editor_type' => 'edit-post'
                 ));
             } else if ($hook == 'site-editor.php' || $pagenow == 'themes.php') {
-                wp_localize_script('eb-social-share-blocks-controls-util', 'eb_conditional_localize', array(
+                wp_localize_script('eb-social-share-blocks-controls-util', 'SocialShareBlockConditionalLocalize', array(
                     'editor_type' => 'edit-site'
                 ));
             }
@@ -108,7 +128,7 @@ class Social_Share_Helper
             wp_enqueue_style(
                 'social-share-block-controls-css',
                 SOCIAL_SHARE_BLOCKS_ADMIN_URL . 'dist/modules.css',
-                array('essential-blocks-iconpicker-css','fontawesome-frontend-css'),
+                array('essential-blocks-iconpicker-css', social_share_block_fontawesome_handle()),
                 $controls_version,
                 'all'
             );

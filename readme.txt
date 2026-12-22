@@ -4,7 +4,7 @@ Tags: gutenberg, block, blocks, editor, progress, progress bar, skill bar, respo
 Requires at least: 6.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.1.3
+Stable tag: 2.1.4
 License: GPLv3 or later
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -105,6 +105,15 @@ Yes, it will work with any standard WordPress theme.
 
 
 == Changelog ==
+
+= 2.1.4 - 22/12/2026 =
+* Fixed: Dashicon social items not showing
+* Fixed: Unsaved changes issue when adding items
+* Fixed: X icon missing when other plugins load Font Awesome
+* Fixed: Editor settings conflict with other Essential Blocks plugins
+* Improved: Switch controls visibility in block settings
+* Improved: Compatibility with WordPress 7.2
+* Few minor bug fixes & improvements
 
 = 2.1.3 - 15/11/2026 =
 * Fixed: Unsaved changes issue in editor

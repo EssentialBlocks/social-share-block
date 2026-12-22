@@ -2,10 +2,11 @@
 
     /**
      * Plugin Name:     Social Share Block
+     * Plugin URI:      https://essential-blocks.com/
      * Description:     Share your posts & pages instantly on popular social platforms in one click from your website.
      * Version:         2.1.5
      * Author:          WPDeveloper
-     * Author URI:         https://wpdeveloper.net
+     * Author URI:         https://wpdeveloper.com/
      * License:         GPL-3.0-or-later
      * License URI:     https://www.gnu.org/licenses/gpl-3.0.html
      * Text Domain:     social-share-block
